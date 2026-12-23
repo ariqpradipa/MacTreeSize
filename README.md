@@ -1,103 +1,118 @@
-# MacTreeSize
+<p align="center">
+  <img src="assets/icon.png" width="104" height="104" alt="">
+</p>
 
-MacTreeSize is a powerful, native macOS application designed to help you visualize and manage your disk space usage. Inspired by classic disk usage tools, it provides a clean, modern SwiftUI interface to quickly identify large files and folders that are consuming your storage.
+<h1 align="center">MacTreeSize</h1>
 
-![MacTreeSize App Screenshot](assets/mactreesize-app.png)
+<p align="center">
+  A native macOS disk space analyzer. Scan a drive or folder, see which files take up the most space, and preview them before you decide what to remove.
+</p>
 
-## Features
+<p align="center">
+  <a href="#get-started">Get started</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#keyboard-shortcuts">Keyboard shortcuts</a>
+</p>
 
-- **🚀 Fast & Efficient Scanning**: Uses Swift's structured concurrency and actors for high-performance, non-blocking file system scanning.
-- **📊 Visual Analysis**:
-  - **Hierarchical List**: Drill down into folders to see exactly where space is being used.
-  - **Distribution Charts**: Interactive bar charts powered by Swift Charts to visualize file distribution.
-- **📂 File Management**:
-  - Reveal files directly in Finder.
-  - Move unwanted files/folders to the Trash directly from the app.
-- **⭐ Favorites**: Bookmark frequently accessed locations for quick re-scanning.
-- **🔍 Filtering**: Filtering capabilities to find specific file types or large items (Implied by code structure).
-- **🖥️ Native macOS UI**: Built completely with SwiftUI, supporting Dark Mode and standard macOS behaviors.
+[![MacTreeSize in dark mode with the Video folder selected in both the file tree and space map](assets/mactreesize-app.png)](assets/mactreesize-app.png)
 
-## Requirements
+*Split view of a sample media library. Video accounts for 21 GB of the folder’s 54.2 GB logical size.*
 
-- **macOS**: 14.0 (Sonoma) or later.
-- **Xcode**: 15.0 or later (to build the project).
+## Get started
 
-## Usage
+Building from source requires **macOS 13 or later**, a stable Rust toolchain with Cargo, and the Xcode Command Line Tools (`xcode-select --install`).
 
-### Running the App
-
-1. **Launch MacTreeSize**.
-2. Click the **Scan** button (Play icon) in the toolbar.
-3. Select a folder or disk volume you want to analyze.
-4. The scan will start immediately. You can view progress in real-time.
-5. Navigate through the folder structure in the list view.
-6. Use the **Visualization View** at the bottom to see a graphical representation of the selected folder.
-
-### Common Shortcuts
-- **Open in Finder**: Right-click a file/folder and select "Show in Finder".
-- **Delete**: Right-click and select "Move to Trash".
-- **Stop Scan**: Click the "Stop" button in the toolbar to cancel an ongoing operation.
-
-## Installation / Build Instructions
-
-To build and run MacTreeSize locally, follow these steps:
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/yourusername/MacTreeSize.git
+```sh
+git clone https://github.com/ariqpradipa/MacTreeSize.git
 cd MacTreeSize
+./scripts/bundle-macos.sh
+open dist/MacTreeSize.app
 ```
 
-### 2. Open in Xcode
-Open the project file using Xcode:
-```bash
-open MacTreeSize.xcodeproj
+You can also run directly from the repository and pass a folder to scan on launch.
+
+```sh
+cargo run --release -- "$HOME/Downloads"
 ```
 
-### 3. Build and Run
-1.  Ensure the target **MacTreeSize** is selected in the top bar.
-2.  Select your Mac ("My Mac") as the destination.
-3.  Press **Cmd + R** or click the **Run** button (Play icon) in Xcode.
+### Your first scan
 
-## Building for Release
+1. Choose **Scan Folder** (`⌘O`) or select **Scan Drive** to inspect a whole volume.
+2. In **Split**, select a row to locate it on the space map. Double-click a folder to look inside. Right-click the map to go up one level.
+3. Click a category in the storage bar to narrow the list, or press `⌘F` to search by name. Open **Filters** to combine size, age, and folder criteria.
+4. Select a file and press `Space` for Quick Look or `⌘⇧R` to reveal it in Finder. **Move to Trash** asks for confirmation. **Close Scan** returns to the overview and leaves your files in place.
 
-To create a standalone application file (`.app`):
+## Screenshots
 
-1.  In Xcode, go to **Product** > **Archive**.
-2.  Once the archive is created, the Organizer window will open.
-3.  Select the latest archive and click **Distribute App**.
-4.  Choose **Copy App** (for personal use) or **TestFlight / App Store Connect** (for distribution).
-5.  Follow the prompts to export the application.
+| Drive overview · Dark | Analytics · Light |
+| :---: | :---: |
+| [![Drive capacity, available space, and the four Smart cleanup presets](assets/overview.png)](assets/overview.png) | [![Storage by category and the largest files in the sample media library](assets/analytics.png)](assets/analytics.png) |
 
-## Architecture
+Click any screenshot to open the full-resolution image, or [view the full treemap](assets/workspace.png). The drive capacity, storage usage, and files in these screenshots are all examples.
 
-MacTreeSize is built using modern Swift principles:
+## Explore a scan
 
--   **MVVM (Model-View-ViewModel)**: Separates UI logic from business logic.
--   **SwiftUI**: Declarative user interface.
--   **Structured Concurrency**: Uses Swift Actors (`FileScanner`) to handle file I/O operations safely on background threads without freezing the UI.
--   **FileNode System**: A reference-based recursive data structure optimized for handling large file trees.
+| View | Shortcut | What you can do |
+| --- | --- | --- |
+| Split | `⌘1` | Compare exact sizes with the space map. The panes stack in narrow windows. |
+| List | `⌘2` | Expand folders in place and sort by name, size, item count, or modification date. |
+| Treemap | `⌘3` | Give the map the full workspace. Larger tiles represent larger items. |
+| Analytics | `⌘4` | Compare categories and inspect up to 50 of the largest files and apps. Hover over a bar to see its filename and size. |
 
-## Project Structure
+### Smart cleanup
 
--   `MacTreeSize/`: Main source code.
-    -   `Views/`: SwiftUI views (`ContentView`, `SidebarView`, `DistributionView`).
-    -   `ViewModels/`: Logic controllers (`ContentViewModel`).
-    -   `Models/`: Data structures (`FileNode`, `ScanStatistics`).
-    -   `Services/`: core engines (`FileScanner`, `VolumeScanner`).
+With a scan open, presets filter the current folder. From the overview, they scan your home folder, except **Caches & Temp**, which starts in `~/Library/Caches` when available.
 
-For a more detailed deep-dive, see [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md).
+| Preset | Matches |
+| --- | --- |
+| Large Files | Files and folders of at least 100 MB |
+| Old Files | Items last modified at least 180 days ago |
+| Caches & Temp | Names such as `Caches`, `tmp`, and `Logs` |
+| Developer Files | Names such as `node_modules`, `target`, `DerivedData`, and `.git` |
 
-## Contributing
+Presets only find matches. Review them individually, especially `.git` directories, which can contain unpublished work.
 
-Contributions are welcome! If you'd like to improve MacTreeSize:
+### Understanding the numbers
 
-1.  Fork the repository.
-2.  Create a feature branch (`git checkout -b feature/AmazingFeature`).
-3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4.  Push to the branch (`git push origin feature/AmazingFeature`).
-5.  Open a Pull Request.
+**Disk size** measures allocated storage. **Logical size** measures the length of a file in bytes. A sparse file can have a large logical size while occupying very little disk space. Press `⌘⇧D` to switch between the two.
+
+MacTreeSize counts hard-linked file data once per scan and does not follow symbolic links. If macOS denies access to a folder, its contents are missing from the total. Check **Analytics** for the number of skipped entries.
+
+**Export CSV** (`⌘E`) includes both sizes and full paths for the focused folder and its descendants, even when the onscreen list is filtered.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘O` / `⌘R` | Choose a folder / rescan the original location |
+| `⌘.` | Stop a scan |
+| `Esc` | Dismiss a confirmation, leave search, stop a scan, or clear filters |
+| `⌘F` or `/` | Focus search |
+| `↑` / `↓` | Select the previous / next item |
+| `→` / `←` | Expand / collapse a folder |
+| `Return` or `⌘↓` | Enter a folder or open a file |
+| `Delete` or `⌘↑` | Go to the parent folder |
+| `⌘[` / `⌘]` | Go back / forward |
+| `Space` or `⌘Y` | Preview with Quick Look |
+| `⌘⇧R` | Reveal in Finder |
+| `⌘C` | Copy the full path |
+| `⌘⌫` | Request Move to Trash |
+| `⌘E` | Export CSV |
+| `⌘1` through `⌘4` | Switch between Split, List, Treemap, and Analytics |
+| `⌘\` | Toggle the sidebar |
+| `⌘⇧D` | Switch between disk and logical size |
+| `⌘⇧.` | Show or hide hidden files |
+| `⌘⇧T` | Switch between dark and light themes |
+
+## Development
+
+MacTreeSize uses Rust, [GPUI](https://gpui.rs/) for the native interface, and Rayon for parallel directory scans. See the [project structure](docs/PROJECT_STRUCTURE.md) for the scanner, file model, and rendering code.
+
+```sh
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+```
 
 ## License
 
-[MIT License](LICENSE).
+[MIT](LICENSE)

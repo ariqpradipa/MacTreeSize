@@ -1,74 +1,51 @@
-# Project Structure: MacTreeSize
+# Project Structure: MacTreeSize (Rust + GPUI)
 
-This document outlines the file structure and architecture of the MacTreeSize application. It is intended to help developers and AI assistants understand the codebase organization.
+MacTreeSize 2.0 is a complete Rust rewrite built directly on **[GPUI 0.3](https://gpui.rs/)** (`gpui` + `gpui_platform`).
 
-## Root Directory
+## Directory Overview
 
-- **`MacTreeSize.xcodeproj`**: The Xcode project bundle.
-- **`docs/`**: Documentation files.
-  - `IMPLEMENTATION_PLAN.md`: The original development plan and progress checklist.
-  - `PROJECT_STRUCTURE.md`: This file.
+```text
+MacTreeSize/
+├── Cargo.toml                  # Rust crate manifest & release LTO profile
+├── assets/
+│   ├── drive*.png              # Layered drive artwork for dark and light themes
+│   ├── mark.png                # Small titlebar icon
+│   └── icon.png                # App icon source used for macOS .icns bundling
+├── scripts/
+│   └── bundle-macos.sh         # Builds release binary and packages dist/MacTreeSize.app
+├── docs/
+│   └── PROJECT_STRUCTURE.md    # Architecture reference
+└── src/
+    ├── main.rs                 # App entrypoint, native menus, keybindings, transparent titlebar window
+    ├── assets.rs               # Embedded PNG artwork and SVG icons implementing gpui::AssetSource
+    ├── theme.rs                # Dark and light theme design tokens + semantic category colors
+    ├── format.rs               # SI byte formatting, counts, durations, relative timestamps
+    ├── treemap.rs              # Bruls–Huizing–van Wijk squarified treemap layout & hit-testing
+    ├── scanner/
+    │   └── mod.rs              # Parallel Rayon work-stealing scanner, APFS & hardlink dedup, lock-free progress
+    ├── model/
+    │   ├── mod.rs
+    │   ├── tree.rs             # Contiguous arena FileTree + NodeId, tree flattening, soft-delete, CSV export
+    │   ├── category.rs         # FileCategory classification & zero-overhead extension lookup
+    │   ├── filter.rs           # FilterState, SmartFilter, ScanPreset, SizeMode, SortColumn
+    │   ├── volume.rs           # Native macOS mounted volume enumeration via POSIX getfsstat/statfs
+    │   └── persistence.rs      # JSON persistence for Favorites, Recent Scans, theme & size preferences
+    └── ui/
+        ├── mod.rs              # GPUI action definitions
+        ├── app_view.rs         # Root MacTreeSizeView entity, scan polling loop, keyboard/action routing
+        ├── header.rs           # Unified transparent macOS titlebar, history nav, clickable breadcrumbs, search
+        ├── sidebar.rs          # Collapsible 4-section sidebar (Volumes, Locations, Smart Cleanup, Recent)
+        ├── filter_bar.rs       # Interactive macOS Storage-style Category Bar, Smart Filter pills, View switcher
+        ├── file_table.rs       # Virtualized uniform_list hierarchical tree table with share bars & sorting
+        ├── treemap_view.rs     # Metal GPU canvas treemap with clipped labels & bidirectional hover/click sync
+        ├── analytics_view.rs   # Category breakdown and interactive file ranking
+        ├── welcome_view.rs     # Drive overview, cleanup presets and live scan progress
+        └── status_bar.rs       # Selection inspector, 1-click native actions, Trash confirmation & toast banner
+```
 
-## Source Code (`MacTreeSize/`)
+## Key Architectural Decisions
 
-The main application source code is located in the `MacTreeSize` directory. The project follows a roughly MVVM (Model-View-ViewModel) architecture.
-
-### Entry Point
-- **`MacTreeSizeApp.swift`**: The main entry point of the SwiftUI application. Sets up the window group.
-
-### Views (`Views/` & Root)
-- **`ContentView.swift`**: The primary application window.
-  - Implements a `NavigationSplitView` with a sidebar for actions and a detail area.
-  - Uses `VSplitView` to show a hierarchical file table (`Table`) stacked above a visualization chart.
-  - Handles the main toolbar.
-- **`Views/DistributionView.swift`**: A visualization component using Swift Charts.
-  - Displays a bar chart of the largest files/folders in the currently scanned directory.
-  - Handles color coding by file type (Folder vs File).
-
-### ViewModels (`ViewModels/`)
-- **`ContentViewModel.swift`**: The main view model driving the `ContentView`.
-  - `@MainActor` class conforming to `ObservableObject`.
-  - **Responsibilities**:
-    - Manages the state of the scan (`isScanning`, `rootNode`).
-    - Handles user intents: `startScan`, `stopScan`, `selectFolder`.
-    - Implements file actions: `revealInFinder`, `moveToTrash`.
-    - Handles error propagation.
-
-### Models (`Models/`)
-- **`FileNode.swift`**: The core data model representing a file system node.
-  - **Class**: Reference type to support recursive relationships (`parent`, `children`).
-  - **Properties**: `url`, `name`, `size`, `children`, `modificationDate`, `isLoading`.
-  - **Features**: 
-    - Implements `Identifiable` and `ObservableObject`.
-    - recursive sorting logic (`sortRecursive`).
-    - `formattedSize` helper using `ByteCountFormatter`.
-
-### Services (`Services/`)
-- **`FileScanner.swift`**: The scanning engine.
-  - **Actor**: Uses Swift Actors to handle concurrency safely.
-  - **Protocol**: `ScannerServiceProtocol`.
-  - **Logic**:
-    - Performs recursive file scanning using `FileManager`.
-    - Uses `TaskGroup` for concurrent scanning of subdirectories (planned/implemented).
-    - Populates `FileNode` trees.
-    - Supports cancellation via atomic flags.
-
-### Resources
-- **`Assets.xcassets/`**: Standard Xcode asset catalog for App Icons and Colors.
-
-## Tests
-
-- **`MacTreeSizeTests/`**: Unit test bundles.
-- **`MacTreeSizeUITests/`**: UI test bundles.
-
-## Architecture Notes
-
-1.  **Concurrency**: The app uses Swift Structured Concurrency (`async`/`await`). The `FileScanner` is an `actor` that offloads I/O from the main thread. UI updates are dispatched back to the `MainActor` via the `FileNode` `@Published` properties or callbacks.
-2.  **Data Flow**:
-    - `ContentViewModel` triggers `FileScanner`.
-    - `FileScanner` builds `FileNode` hierarchy.
-    - `FileNode` updates propagate to SwiftUI Views via `ObservableObject`.
-3.  **Performance**:
-    - `FileNode` is a class to prevent copying large trees.
-    - The `Table` view uses efficient hierarchy rendering.
-    - Scanning can be stopped/cancelled.
+1. **Flat Arena Tree (`FileTree`)**: Every scanned entry lives in a single contiguous `Vec<FileNode>` indexed by `NodeId(usize)`. This eliminates reference cycles, reduces memory overhead, accelerates tree walks/filters, and enables instant O(depth) size propagation when trashing items.
+2. **Lock-Free Parallel Scanning**: Rayon worker threads build per-directory `RawNode` subtrees without acquiring a shared tree lock, flattening into the arena in a single fast pass after traversal. Only files with `st_nlink > 1` check a 64-shard `HardlinkTracker`.
+3. **Zero-Jank Reactive UI**: Scanning runs on a dedicated OS thread pool and updates lock-free atomic counters (`ScanProgress`), polled every 40 ms on the GPUI executor. Derived views (`visible_rows`, `category_stats`, `largest_files`) are cached and recomputed only on state mutations.
+4. **Pure GPU Rendering**: Interface glyphs are embedded monochrome SVGs rasterized cleanly by GPUI's `resvg` alpha-mask renderer; the file list uses `uniform_list` virtualization; and the squarified treemap paints directly to Metal quads and shaped text lines via GPUI `canvas`.
