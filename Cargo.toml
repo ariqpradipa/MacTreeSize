@@ -3,7 +3,7 @@ name = "mac-tree-size"
 version = "2.0.0"
 edition = "2024"
 description = "Fast, native macOS disk space analyzer built with Rust and GPUI"
-license = "MIT"
+license = "GPL-3.0-only"
 
 [[bin]]
 name = "mactreesize"

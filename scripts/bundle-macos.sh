@@ -31,6 +31,7 @@ esac
 echo "==> Assembling $APP_NAME $VERSION..."
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
+cp "$ROOT_DIR/LICENSE" "$APP_DIR/Contents/Resources/LICENSE.txt"
 binary="$APP_DIR/Contents/MacOS/$BIN_NAME"
 if [[ "${1:-}" == --universal ]]; then
     lipo -create "$TARGET_DIR/aarch64-apple-darwin/release/$BIN_NAME" \
@@ -70,6 +71,8 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
     <string>${APP_NAME}</string>
     <key>CFBundleDisplayName</key>
     <string>${APP_NAME}</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 Ariq Pradipa Santoso. Licensed under GPL-3.0-only.</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

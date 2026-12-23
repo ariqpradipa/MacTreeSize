@@ -124,4 +124,6 @@ GitHub Actions runs these checks on pull requests. Pushes to `main` and manual r
 
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 Ariq Pradipa Santoso.
+
+MacTreeSize is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).

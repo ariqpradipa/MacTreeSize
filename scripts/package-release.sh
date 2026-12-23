@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 version=$(./scripts/bundle-macos.sh --version)
+license="$PWD/LICENSE"
 archive="MacTreeSize-$version-macOS-universal.zip"
 cd dist
 
@@ -22,6 +23,7 @@ plutil -lint "$plist"
 [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$plist")" == "$version" ]]
 [[ "$(plutil -extract CFBundleExecutable raw -o - "$plist")" == mactreesize ]]
 [[ -x "$binary" && -s "$app/Contents/Resources/AppIcon.icns" ]]
+cmp "$license" "$app/Contents/Resources/LICENSE.txt"
 if ! lipo "$binary" -verify_arch arm64 x86_64; then
     echo "Missing a required architecture. Rebuild with ./scripts/bundle-macos.sh --universal." >&2
     exit 1

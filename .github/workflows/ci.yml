@@ -131,5 +131,6 @@ jobs:
           else
             notes+=" This build is ad hoc signed and has not been notarized by Apple. macOS may block it."
           fi
+          notes+=" [Source code for this build]($GITHUB_SERVER_URL/$GH_REPO/archive/$BUILD_COMMIT.zip) · [GPL-3.0-only]($GITHUB_SERVER_URL/$GH_REPO/blob/$BUILD_COMMIT/LICENSE)"
           gh release create "$GITHUB_REF_NAME" "$archive" SHA256SUMS \
             --verify-tag --title "MacTreeSize $GITHUB_REF_NAME" --generate-notes --notes "$notes"
