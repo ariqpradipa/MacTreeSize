@@ -1,6 +1,6 @@
 # Releasing MacTreeSize
 
-The [CI and release workflow](../.github/workflows/ci.yml) takes the version from `Cargo.toml`. Only a pushed tag matching that version exactly, such as `v2.0.0`, can publish a release. Versions use three numeric components.
+The [CI and release workflow](../.github/workflows/ci.yml) takes the version from `Cargo.toml`. Only a pushed tag matching that version exactly, such as `v1.0.0`, can publish a release. Versions use three numeric components.
 
 | Event | Checks | Downloadable build | GitHub Release |
 | --- | --- | --- | --- |
