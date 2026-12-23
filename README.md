@@ -20,7 +20,13 @@
 
 ## Get started
 
-Building from source requires **macOS 13 or later**, a stable Rust toolchain with Cargo, and the Xcode Command Line Tools (`xcode-select --install`).
+MacTreeSize runs on **macOS 13 or later**. The universal ZIP on [GitHub Releases](https://github.com/ariqpradipa/MacTreeSize/releases) supports both Apple Silicon and Intel. Check the release notes for signing status. macOS may block downloads that Apple hasn't notarized.
+
+To verify a download, put the ZIP and `SHA256SUMS` from the same release in one folder and run `shasum -a 256 -c SHA256SUMS` there. Once the check passes, extract the ZIP and move **MacTreeSize.app** to Applications.
+
+### Build from source
+
+Install stable Rust with Cargo and Xcode with the Metal toolchain. Check that `xcrun -sdk macosx metal --version` works before building.
 
 ```sh
 git clone https://github.com/ariqpradipa/MacTreeSize.git
@@ -109,9 +115,12 @@ MacTreeSize counts hard-linked file data once per scan and does not follow symbo
 MacTreeSize uses Rust, [GPUI](https://gpui.rs/) for the native interface, and Rayon for parallel directory scans. See the [project structure](docs/PROJECT_STRUCTURE.md) for the scanner, file model, and rendering code.
 
 ```sh
-cargo test --locked
+cargo fmt --all -- --check
 cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --all-targets
 ```
+
+GitHub Actions runs these checks on pull requests. Pushes to `main` and manual runs also build a universal ZIP. See the [release guide](docs/RELEASING.md) for local packaging, Apple signing, and publishing with a version tag.
 
 ## License
 

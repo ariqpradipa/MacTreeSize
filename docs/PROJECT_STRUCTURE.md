@@ -6,15 +6,19 @@ MacTreeSize 2.0 is a complete Rust rewrite built directly on **[GPUI 0.3](https:
 
 ```text
 MacTreeSize/
+├── .github/workflows/ci.yml    # Pull request checks, universal builds, and GitHub Releases
 ├── Cargo.toml                  # Rust crate manifest & release LTO profile
 ├── assets/
 │   ├── drive*.png              # Layered drive artwork for dark and light themes
 │   ├── mark.png                # Small titlebar icon
 │   └── icon.png                # App icon source used for macOS .icns bundling
 ├── scripts/
-│   └── bundle-macos.sh         # Builds release binary and packages dist/MacTreeSize.app
+│   ├── bundle-macos.sh         # Builds a native or universal MacTreeSize.app
+│   ├── notarize-macos.sh       # Optional Developer ID signing and notarization
+│   └── package-release.sh      # Creates and verifies the release ZIP and checksum
 ├── docs/
-│   └── PROJECT_STRUCTURE.md    # Architecture reference
+│   ├── PROJECT_STRUCTURE.md    # Architecture reference
+│   └── RELEASING.md           # Release workflow and signing setup
 └── src/
     ├── main.rs                 # App entrypoint, native menus, keybindings, transparent titlebar window
     ├── assets.rs               # Embedded PNG artwork and SVG icons implementing gpui::AssetSource
